@@ -50,61 +50,222 @@ BIS Sahayta combines a 4-tier PDF/OCR extraction pipeline with FAISS vector retr
 
 ---
 
-## System Architecture
+## System Architecture Overview
 
 <p align="center">
-  <img src="docs/architecture/system-architecture.svg" alt="BIS SAHAYTA System Architecture" width="100%"/>
+  <img src="docs/architecture/system-architecture.svg" alt="bis-sahayta System Architecture" width="100%"/>
 </p>
 
+---
+
+## Full System Architecture
+
 ```mermaid
-flowchart LR
-  React[React + Multilingual TTS] --> API[FastAPI X-API-Key Gate]
-  API --> OCR[4-Tier PDF/OCR]
-  API --> RAG[FAISS Vector RAG + Citation Check]
-  API --> QCO[QCO Compliance Engine]
+flowchart TD
+    subgraph Client Layer
+        UI["React Web Client (Vite, Lucide UI, Markdown, TTS Service)"]
+    end
+
+    subgraph API Gateway & Proxy
+        ViteProxy["Vite Dev Server Proxy (/api/*)"] --> FastAPI["FastAPI Backend (Port 8000)"]
+    end
+
+    subgraph Security & Middleware
+        FastAPI --> AuthMiddleware["X-API-Key Tracing & Authentication"]
+        AuthMiddleware --> CORS["CORS & Request Logging"]
+    end
+
+    subgraph Backend API Routers
+        CORS --> ChatRouter["/api/chat & /api/sessions"]
+        CORS --> DocRouter["/api/documents"]
+        CORS --> CompRouter["/compliance"]
+        CORS --> FlashRouter["/api/flashcards"]
+        CORS --> VoiceRouter["/voice (WebSocket)"]
+    end
+
+    subgraph Core Engines & Services
+        ChatRouter --> RAGService["RAG Vector Service (FAISS + SentenceTransformers)"]
+        ChatRouter --> LLMService["LLM Provider (Google Gemini 2.5 Flash / Mock)"]
+        DocRouter --> OCRService["Multi-Tier Document Extractor"]
+        CompRouter --> CompEngine["QCO Compliance Engine"]
+        ChatRouter --> SessionDB["SQLite Session Store (sessions.db)"]
+    end
+
+    subgraph Multi-Tier PDF & Image Extraction
+        OCRService --> E1["1. pdfplumber (Native PDF Text)"]
+        OCRService --> E2["2. pdfminer.six (Fallback PDF Parser)"]
+        OCRService --> E3["3. PyMuPDF fitz"]
+        OCRService --> E4["4. Tesseract OCR Engine (Scanned Images)"]
+    end
+
+    UI --> ViteProxy
 ```
 
 ---
 
-## Technology Stack
+## Quick Start Guide
 
-Python 3.10+, FastAPI, FAISS, SentenceTransformers, React, Vite, Pytest
+### Prerequisites
+- **Python**: `3.10` or higher
+- **Node.js**: `v18` or higher
+- **npm**: `v9` or higher
 
 ---
 
-## Installation
+### 1. Backend Setup (FastAPI)
 
-```bash
-git clone https://github.com/nayefsiddique-eng/bis-sahayta.git
-cd bis-sahayta/backend && pip install -r requirements.txt
-python -m uvicorn app.main:app --port 8000 --reload
-# Frontend: cd ../frontend && npm ci && npm run dev
+```powershell
+# 1. Navigate to backend directory
+cd backend
+
+# 2. Create and activate a Python virtual environment
+python -m venv venv
+.\venv\Scripts\Activate.ps1   # On Linux/macOS: source venv/bin/activate
+
+# 3. Install Python dependencies
+pip install -r requirements.txt
+
+# 4. Copy environment configuration file
+Copy-Item .env.example .env
+
+# 5. Add your Gemini API key in backend/.env:
+# GEMINI_API_KEY="your_api_key_here"
+
+# 6. Start backend development server
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-See [`.env.example`](backend/.env.example) for required environment variables and [`CONTRIBUTING.md`](CONTRIBUTING.md) for development guidelines.
+---
 
-## API & Interactive Documentation
+### 2. Frontend Setup (React + Vite)
 
-When running locally, interactive OpenAPI / Swagger documentation is served at `http://127.0.0.1:8000/docs`.
+```powershell
+# Open a new terminal and navigate to frontend
+cd frontend
+
+# 1. Install dependencies
+npm ci
+
+# 2. Copy frontend environment config
+Copy-Item .env.example .env
+
+# 3. Start Vite frontend dev server
+npm run dev -- --host 127.0.0.1
+```
+
+Once running, open your browser to **`http://127.0.0.1:5173/`**.
 
 ---
 
-## Testing & Evaluation
+## Environment Configuration
 
-- **Automated Suite:** `117` backend `pytest` tests (`cd backend && python -m pytest -q`) plus `npm run build` production verification.
+### Backend (`backend/.env`)
+
+| Variable | Default Value | Description |
+| :--- | :--- | :--- |
+| `API_KEY` | `demo-key-123` | Secret header key expected by backend middleware (`X-API-Key`) |
+| `LLM_PROVIDER` | `gemini` | AI Provider selection (`gemini` or `mock`) |
+| `GEMINI_API_KEY` | `""` | Google AI Studio API key |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model name |
+| `OCR_PROVIDER` | `mock` | OCR Engine (`mock` or `tesseract`) |
+| `UPLOAD_DIR` | `storage/uploads` | Directory path for uploaded user files |
+| `VECTORSTORE_DIR` | `storage/vectorstore` | FAISS index and chunk storage path |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Default Value | Description |
+| :--- | :--- | :--- |
+| `VITE_API_KEY` | `demo-key-123` | Matches backend `API_KEY` for header requests |
 
 ---
 
-## Security Considerations
+## Testing & Verification Suite
 
-API routes enforce `X-API-Key` middleware, request rate limiting, and explicit CORS origin controls.
+### Backend Unit & Integration Tests (117 Tests)
 
-See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and disclosure practices.
+```powershell
+cd backend
+python -m pytest -q
+```
 
-## Known Limitations
+### Python Syntax Verification
 
-Local OCR defaults to `mock` mode unless Tesseract binaries are installed on the host.
+```powershell
+cd backend
+python -m compileall -q app
+```
 
-## Roadmap
+### Frontend Production Build
 
-- Automated BIS QCO gazette feed synchronization
+```powershell
+cd frontend
+npm run build
+```
+
+### Automated End-to-End Live Acceptance Test
+
+With the backend running on `http://127.0.0.1:8000`:
+```powershell
+cd backend
+python scratch/e2e_live_test.py
+```
+
+---
+
+## Multilingual Speech Synthesis (TTS) Engine
+
+The frontend includes an advanced, browser-native TTS service ([frontend/src/services/ttsService.js](frontend/src/services/ttsService.js)):
+
+- **Automatic Script Language Detection**: Detects Devanagari (Hindi/Marathi), Telugu, Urdu, Bengali, Tamil, Kannada, Malayalam, Gujarati, and English using Unicode character ranges.
+- **Markdown & Citation Pre-cleaning**: Strips raw Markdown syntax (`#`, `**`, ` ``` `, URLs) and citation tags (`[1]`, `[2]`) prior to speech synthesis.
+- **Long Response Chunking**: Splits responses into natural paragraph and clause boundaries, queuing chunks sequentially to prevent browser speech cutoffs.
+- **Voice Fallback Hierarchy**: Matches exact locale (`hi-IN`, `te-IN`) $\rightarrow$ language prefix $\rightarrow$ Indian English voice $\rightarrow$ system default voice.
+
+---
+
+## Repository Directory Map
+
+```text
+bis-sahayta/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # Application entrypoint & FastAPI app setup
+│   │   ├── core/
+│   │   │   ├── config.py        # Settings & environment variables
+│   │   │   ├── exceptions.py    # Global exception handlers
+│   │   │   └── middleware.py    # Authentication & tracing middleware
+│   │   ├── routers/
+│   │   │   ├── chat.py          # Chat, session & document RAG router
+│   │   │   ├── documents.py     # Document upload & text extraction router
+│   │   │   ├── compliance.py    # QCO compliance router
+│   │   │   ├── flashcards.py    # Revision cards generator router
+│   │   │   └── voice.py         # Voice WebSockets router
+│   │   └── services/
+│   │       ├── llm_service.py   # Gemini & Mock LLM provider integrations
+│   │       ├── rag_service.py   # FAISS vector store & retrieval engine
+│   │       ├── ocr_service.py   # Multi-tier PDF & OCR extraction pipeline
+│   │       └── session_db.py    # SQLite session persistence DB
+│   ├── storage/                 # Storage for uploads & FAISS index
+│   ├── tests/                   # 117-test pytest suite
+│   ├── requirements.txt         # Python package dependencies
+│   └── README.md                # Backend specific documentation
+├── frontend/
+│   ├── src/
+│   │   ├── main.jsx             # React main component & UI pages
+│   │   ├── styles.css           # Global stylesheet
+│   │   └── services/
+│   │       └── ttsService.js    # Multilingual TTS engine
+│   ├── package.json             # Pinned npm dependencies
+│   └── vite.config.js           # Vite server & proxy configuration
+├── scripts/
+│   └── smoke.ps1                # Verification PowerShell script
+└── README.md                    # Root project documentation
+```
+
+---
+
+## Security & Contribution Governance
+
+- Vulnerability reporting: [`SECURITY.md`](SECURITY.md)
+- Contribution workflow: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Change history: [`CHANGELOG.md`](CHANGELOG.md)
