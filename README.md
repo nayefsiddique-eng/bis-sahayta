@@ -1,20 +1,19 @@
 ﻿<p align="center">
-  <img src="assets/branding/banner.svg" alt="BIS SAHAYTA â€” STANDARDS &amp; DOCUMENT INTELLIGENCE" width="100%"/>
+  <img src="assets/branding/banner.svg" alt="BIS SAHAYTA — STANDARDS &amp; DOCUMENT INTELLIGENCE" width="100%"/>
 </p>
 
 <p align="center">
-  <a href="#problem-statement">Problem</a> Â·
-  <a href="#proposed-solution">Solution</a> Â·
-  <a href="#core-capabilities">Capabilities</a> Â·
-  <a href="#system-architecture">Architecture</a> Â·
-  <a href="#installation">Installation</a> Â·
-  <a href="#testing--evaluation">Testing</a> Â·
-  <a href="#security-considerations">Security</a>
+  <a href="#working-product-showcase">Demo</a> ·
+  <a href="#system-architecture-overview">Overview</a> ·
+  <a href="#system-architecture-overview">Architecture</a> ·
+  <a href="#testing-verification-suite">Benchmarks</a> ·
+  <a href="#quick-start-guide">Quickstart</a> ·
+  <a href="#security-contribution-governance">Security</a>
 </p>
 
 ---
 
-**BIS SAHAYTA** â€” Multilingual RAG, 4-tier PDF/OCR extraction & compliance engine for BIS standards.
+**BIS SAHAYTA** — Multilingual RAG, 4-tier PDF/OCR extraction & compliance engine for BIS standards.
 
 ## Working Product Showcase
 
