@@ -8,6 +8,23 @@ An AI-powered compliance, document intelligence, and standards assistant for the
 
 ---
 
+<!-- portfolio-project-index -->
+## Engineering at a glance
+
+*Document intelligence · Multilingual retrieval · Standards assistance*
+
+| Extract | Retrieve | Interact |
+| :--- | :--- | :--- |
+| Process PDFs and scanned standards documents. [Source](backend) | Retrieve document context for question answering. [Source](backend) | Use the React interface for chat and speech workflows. [Source](frontend) |
+
+**Explore the repository**
+
+[API source](backend) · [Web client](frontend) · [Local models](docs/local-models.md) · [Verification scripts](scripts)
+
+**Verification and scope:** This is an engineering prototype for standards assistance. Verify compliance decisions and generated responses against the official source document.
+
+---
+
 ## 🏛 Full System Architecture
 
 ```mermaid
