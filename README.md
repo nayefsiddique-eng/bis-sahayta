@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/obsidian-banner.svg" alt="BIS SAHAYTA — Standards document intelligence" width="100%"/>
+</p>
+
 # 🇮🇳 BIS Sahayta — Bureau of Indian Standards Intelligence Assistant
 
 An AI-powered compliance, document intelligence, and standards assistant for the **Bureau of Indian Standards (BIS)**. Features multilingual RAG Q&A, multi-tier document extraction (PDF/OCR), dynamic compliance checking, study flashcard generation, real-time voice WebSockets, and a modern React client with browser-native TTS.
